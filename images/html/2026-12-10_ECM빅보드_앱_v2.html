@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>ECM 스마트 빅보드 — 앱</title>
+<link rel="stylesheet" href="_base.css">
+<style>
+  :root {
+    --bg: #07140F; --panel: #0E2119; --panel2: #13291F; --line: #1F3A2E;
+    --ink: #EAF4EE; --ink2: #A9C2B6; --mute: #6F8D80;
+    --brand: #3FD08F; --best: #1F9D5F; --ok: #3DBB7A; --watch: #F2B01E; --warn: #F07A1A; --danger: #F0525A; --sky: #4C9BF0;
+  }
+  body { background: radial-gradient(circle at 70% 40%, #12382A 0%, #07140F 60%); color: var(--ink); }
+  .stage { width: 1920px; height: 1080px; display: grid; grid-template-columns: 470px 1fr; align-items: center; padding: 0 70px 0 90px; }
+  .intro .eb { font-size: 22px; font-weight: 700; color: var(--brand); letter-spacing: .02em; }
+  .intro h1 { font-size: 54px; font-weight: 800; color: var(--ink); line-height: 1.22; margin-top: 14px; letter-spacing: -0.03em; }
+  .intro p { font-size: 21px; color: var(--ink2); margin-top: 18px; line-height: 1.55; }
+  .feat { margin-top: 36px; display: grid; gap: 16px; }
+  .feat > div { display: grid; grid-template-columns: 46px 1fr; gap: 14px; align-items: center; }
+  .feat i { width: 46px; height: 46px; border-radius: 13px; background: rgba(63,208,143,.12); border: 1px solid rgba(63,208,143,.3); display: grid; place-items: center; font-style: normal; font-weight: 800; font-size: 20px; color: var(--brand); }
+  .feat b { font-size: 21px; font-weight: 800; display: block; }
+  .feat span { font-size: 16.5px; color: var(--ink2); }
+  .src { margin-top: 40px; font-size: 14px; color: var(--mute); line-height: 1.6; }
+
+  .phones { display: flex; justify-content: flex-end; gap: 40px; }
+  .phone { width: 392px; height: 852px; border-radius: 58px; background: #000; padding: 11px; box-shadow: 0 0 0 2px #2A3A33, 0 40px 80px rgba(0,0,0,.55); position: relative; }
+  .phone:nth-child(2) { transform: translateY(-26px); }
+  .scr { width: 370px; height: 830px; border-radius: 48px; background: var(--bg); overflow: hidden; position: relative; display: flex; flex-direction: column; }
+  .sb { height: 50px; flex: none; display: flex; align-items: center; justify-content: space-between; padding: 6px 30px 0 34px; font-size: 16px; font-weight: 700; }
+  .sb .isl { position: absolute; left: 50%; top: 11px; transform: translateX(-50%); width: 112px; height: 32px; border-radius: 18px; background: #000; }
+  .sb .ic { display: flex; gap: 6px; align-items: center; }
+  .sb .bat { width: 26px; height: 12px; border: 2px solid #EAF4EE; border-radius: 4px; position: relative; }
+  .sb .bat::after { content: ''; position: absolute; inset: 1px 5px 1px 1px; background: #EAF4EE; border-radius: 1px; }
+  .body { flex: 1; padding: 6px 16px 0; display: flex; flex-direction: column; gap: 10px; min-height: 0; }
+  .ah { display: flex; align-items: center; gap: 10px; padding: 4px 2px 2px; }
+  .ah b { font-size: 23px; font-weight: 800; letter-spacing: -0.02em; }
+  .ah small { display: block; font-size: 12.5px; color: var(--mute); font-weight: 500; }
+  .ah .bell { margin-left: auto; width: 40px; height: 40px; border-radius: 12px; background: var(--panel); border: 1px solid var(--line); display: grid; place-items: center; position: relative; }
+  .ah .bell em { position: absolute; top: -5px; right: -5px; font-style: normal; font-size: 11.5px; font-weight: 800; background: var(--danger); border-radius: 10px; padding: 1px 6px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 14px 15px; }
+  .ttl { font-size: 15.5px; font-weight: 800; display: flex; align-items: center; gap: 8px; margin-bottom: 9px; }
+  .ttl .r { margin-left: auto; font-size: 12.5px; font-weight: 700; color: var(--brand); }
+  .tag { font-size: 11.5px; font-weight: 700; padding: 2px 8px; border-radius: 12px; white-space: nowrap; }
+  .t-s { background: rgba(155,125,255,.16); color: #B9A3FF; }
+  .t-d { background: rgba(240,82,90,.16); color: #FF8A90; }
+
+  .hero { display: grid; grid-template-columns: 116px 1fr; gap: 14px; align-items: center; background: linear-gradient(130deg, #0B3D2E, #0F6B50 80%); border: none; }
+  .hero .lbl { font-size: 13px; color: #A7DCC5; font-weight: 600; }
+  .hero .st { font-size: 22px; font-weight: 800; margin-top: 2px; }
+  .hero .row { display: flex; gap: 14px; margin-top: 8px; font-size: 13px; color: #CDEBDD; }
+  .hero .row b { display: block; font-size: 19px; color: #fff; }
+  .k4 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .k4 .card { padding: 12px 14px; position: relative; overflow: hidden; }
+  .k4 small { font-size: 13px; color: var(--ink2); font-weight: 600; }
+  .k4 b { display: block; font-size: 30px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.15; margin-top: 2px; }
+  .k4 b span { font-size: 14px; color: var(--ink2); font-weight: 600; margin-left: 2px; }
+  .k4 i { position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--c); }
+  .al { display: grid; grid-template-columns: 4px 1fr auto; gap: 11px; align-items: center; padding: 9px 0; border-top: 1px solid var(--line); }
+  .al:first-of-type { border-top: none; padding-top: 2px; }
+  .al i { height: 34px; border-radius: 2px; background: var(--c); }
+  .al b { font-size: 15.5px; font-weight: 800; display: block; }
+  .al small { font-size: 12.5px; color: var(--ink2); }
+  .al .go { font-size: 12.5px; font-weight: 700; color: #062217; background: var(--brand); border-radius: 8px; padding: 6px 9px; }
+
+  .tab { height: 82px; flex: none; border-top: 1px solid var(--line); background: #0A1B14; display: grid; grid-template-columns: repeat(5, 1fr); padding: 8px 6px 20px; }
+  .tab div { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 11.5px; font-weight: 600; color: var(--mute); position: relative; }
+  .tab div.on { color: var(--brand); }
+  .tab svg { width: 23px; height: 23px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .tab em { position: absolute; top: -3px; left: 54%; font-style: normal; font-size: 10px; font-weight: 800; color: #fff; background: var(--danger); border-radius: 8px; padding: 0 5px; }
+
+  .seg { display: grid; grid-template-columns: 1fr 1fr; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 4px; }
+  .seg span { text-align: center; font-size: 14.5px; font-weight: 700; color: var(--ink2); padding: 7px 0; border-radius: 9px; }
+  .seg span.on { background: var(--brand); color: #062217; }
+  .mini { border-radius: 16px; overflow: hidden; height: 196px; background: #1E3F2B; flex: none; position: relative; border: 1px solid var(--line); }
+  .mini img { width: 100%; height: 100%; display: block; object-fit: cover; object-position: 40% 45%; }
+  .mini .tag { position: absolute; left: 10px; top: 10px; }
+  .hrow { display: grid; grid-template-columns: 44px 1fr 74px; align-items: center; gap: 10px; padding: 4px 4px; border-top: 1px solid var(--line); }
+  .hrow:first-child { border-top: none; }
+  .hrow .no { width: 34px; height: 28px; border-radius: 9px; background: var(--panel2); display: grid; place-items: center; font-size: 14px; font-weight: 800; }
+  .hrow .bar { height: 8px; border-radius: 4px; background: var(--panel2); overflow: hidden; }
+  .hrow .bar i { display: block; height: 100%; background: var(--c); border-radius: 4px; }
+  .hrow .val { text-align: right; font-size: 15.5px; font-weight: 800; color: var(--c); white-space: nowrap; }
+  .hrow .val.aw { font-size: 12.5px; background: rgba(240,122,26,.14); border: 1px solid var(--c); border-radius: 8px; padding: 3px 6px; text-align: center; }
+
+  .chips { display: flex; gap: 7px; overflow: hidden; }
+  .chips span { flex: none; font-size: 13.5px; font-weight: 700; padding: 7px 12px; border-radius: 10px; background: var(--panel); border: 1px solid var(--line); color: var(--ink2); }
+  .chips span.on { background: rgba(76,155,240,.16); border-color: var(--sky); color: #9CC7FF; }
+  .chips.ly span.on { background: var(--brand); border-color: var(--brand); color: #062217; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+  .th { position: relative; border-radius: 12px; overflow: hidden; height: 112px; border: 2px solid transparent; }
+  .th.sel { border-color: var(--brand); }
+  .th img { width: 100%; height: 100%; display: block; object-fit: cover; }
+  .th .cb { position: absolute; right: 8px; top: 8px; width: 22px; height: 22px; border-radius: 50%; border: 2px solid rgba(255,255,255,.9); background: rgba(0,0,0,.25); display: grid; place-items: center; }
+  .th.sel .cb { background: var(--brand); border-color: var(--brand); }
+  .th .cap { position: absolute; left: 0; right: 0; bottom: 0; padding: 14px 9px 6px; font-size: 12.5px; font-weight: 700; background: linear-gradient(transparent, rgba(0,0,0,.8)); }
+  .act { flex: none; margin: 0 -16px; padding: 12px 16px; background: #0A1B14; border-top: 1px solid var(--line); display: flex; align-items: center; gap: 10px; }
+  .act .cnt { font-size: 14px; color: var(--ink2); }
+  .act .cnt b { color: var(--brand); font-size: 17px; }
+  .act .dl { margin-left: auto; display: inline-flex; align-items: center; gap: 7px; background: var(--brand); color: #062217; font-size: 15.5px; font-weight: 800; border-radius: 12px; padding: 11px 16px; }
+  .act .dl svg { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+  .meta { font-size: 12.5px; color: var(--mute); }
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="intro">
+    <div class="eb">ECM 스마트 빅보드 · 모바일 앱</div>
+    <h1>사무실 상황판을<br>현장 휴대폰으로</h1>
+    <p>코스관리 사무실 대형 화면과 같은 데이터를 코스 위에서 그대로 봅니다. 경보 확인부터 작업 배정, 드론 촬영본 저장까지 한 손으로 처리합니다.</p>
+    <div class="feat">
+      <div><i>1</i><div><b>홈 — 오늘의 코스 상태</b><span>잔디 상태(TSI)·식생지수·경보를 한 화면에</span></div></div>
+      <div><i>2</i><div><b>코스 — 홀별 식생지수</b><span>사과·나무 코스 18홀, 경보 홀 바로 확인</span></div></div>
+      <div><i>3</i><div><b>드론 — 촬영본 로컬로 받기</b><span>날짜·레이어 선택 후 휴대폰에 저장</span></div></div>
+    </div>
+    <div class="src">출처: ECM 코스 현황 화면 (2026-10-02 드론 분석, 18홀)<br>코스 지도·썸네일은 10-02 드론 정사영상 실제 사진</div>
+  </div>
+
+  <div class="phones">
+    <!-- 1. 홈 -->
+    <div class="phone"><div class="scr">
+      <div class="sb"><span>08:30</span><span class="isl"></span><span class="ic"><svg width="18" height="12" viewBox="0 0 18 12"><rect x="0" y="8" width="3" height="4" rx="1" fill="#EAF4EE"/><rect x="5" y="5" width="3" height="7" rx="1" fill="#EAF4EE"/><rect x="10" y="2" width="3" height="10" rx="1" fill="#EAF4EE"/><rect x="15" y="0" width="3" height="12" rx="1" fill="#EAF4EE"/></svg><span class="bat"></span></span></div>
+      <div class="body">
+        <div class="ah"><div><b>OO CC</b><small>18홀 · 10-02 드론 분석 기준</small></div>
+          <span class="bell"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#EAF4EE" stroke-width="2" stroke-linecap="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0"/></svg><em>8</em></span></div>
+        <div class="card hero">
+          <svg width="116" height="116" viewBox="0 0 120 120"><circle cx="60" cy="60" r="48" fill="none" stroke="rgba(255,255,255,.14)" stroke-width="12"/><circle cx="60" cy="60" r="48" fill="none" stroke="#3FD08F" stroke-width="12" stroke-linecap="round" stroke-dasharray="${0}" id="ring" transform="rotate(-90 60 60)"/><text x="60" y="64" text-anchor="middle" font-size="30" font-weight="800" fill="#fff">70.1</text><text x="60" y="84" text-anchor="middle" font-size="12" fill="#A7DCC5">TSI</text></svg>
+          <div><div class="lbl">종합 잔디 상태</div><div class="st">양호</div>
+            <div class="row"><div>식생지수<b>0.77</b></div><div>코스 평균<b>0.74</b></div><div>측정<b>18/18</b></div></div></div>
+        </div>
+        <div class="k4">
+          <div class="card" style="--c:var(--danger)"><i></i><small>활성 경보</small><b style="color:#FF8A90">8<span>건</span></b></div>
+          <div class="card" style="--c:var(--watch)"><i></i><small>문제 구역</small><b style="color:#FFCB5C">126<span>칸</span></b></div>
+          <div class="card" style="--c:var(--warn)"><i></i><small>병충해 위험 DSI</small><b>58.5<span>/100</span></b></div>
+          <div class="card" style="--c:var(--sky)"><i></i><small>수분 CWSI</small><b>0.53<span>스트레스</span></b></div>
+        </div>
+        <div class="card">
+          <div class="ttl">오늘 처리할 경보<span class="tag t-d">8건</span><span class="r">전체 보기 ›</span></div>
+          <div class="al" style="--c:var(--danger)"><i></i><div><b>달러스팟 경고</b><small>예방 살균제 살포</small></div><span class="go">작업지시</span></div>
+          <div class="al" style="--c:var(--warn)"><i></i><div><b>수분 스트레스</b><small>관수 현장 확인 · 이력 대조</small></div><span class="go">관수 배정</span></div>
+          <div class="al" style="--c:var(--warn)"><i></i><div><b>수분 스트레스</b><small>관수 현장 확인 · 이력 대조</small></div><span class="go">관수 배정</span></div>
+        </div>
+      </div>
+      <div class="tab" data-on="0"></div>
+    </div></div>
+
+    <!-- 2. 코스 -->
+    <div class="phone"><div class="scr">
+      <div class="sb"><span>08:31</span><span class="isl"></span><span class="ic"><span class="bat"></span></span></div>
+      <div class="body">
+        <div class="ah"><div><b>코스 현황</b><small>식생지수(NDVI) · 경보 홀은 건수 표시</small></div></div>
+        <div class="seg"><span class="on">사과 코스 1~9</span><span>나무 코스 10~18</span></div>
+        <div class="mini"><img src="../source/2026-10-02_코스_윤곽.png" alt=""><span class="tag" style="background:rgba(7,20,15,.8);color:#6EE3AA">코스 전체 · 드론 정사영상 10-02</span></div>
+        <div class="card" style="padding:6px 12px" id="hlist"></div>
+      </div>
+      <div class="tab" data-on="1"></div>
+    </div></div>
+
+    <!-- 3. 드론 -->
+    <div class="phone"><div class="scr">
+      <div class="sb"><span>08:33</span><span class="isl"></span><span class="ic"><span class="bat"></span></span></div>
+      <div class="body">
+        <div class="ah"><div><b>드론 데이터</b><small>데이터관리 › 드론데이터 · 13회 촬영</small></div></div>
+        <div class="meta">촬영일</div>
+        <div class="chips" id="dates"></div>
+        <div class="meta">레이어</div>
+        <div class="chips ly"><span>식생도</span><span>질소</span><span>온도</span><span class="on">드론 영상</span></div>
+        <div class="grid" id="thumbs"></div>
+        <div style="flex:1"></div>
+        <div class="act"><span class="cnt"><b>2</b>장 선택</span><span class="dl"><svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 20h16"/></svg>로컬로 받기</span></div>
+      </div>
+      <div class="tab" data-on="3"></div>
+    </div></div>
+  </div>
+</div>
+
+<script>
+  // TSI 링
+  const r = document.getElementById('ring'), L = 2 * Math.PI * 48;
+  r.setAttribute('stroke-dasharray', `${L * 0.701} ${L}`);
+
+  // 탭바
+  const tabs = [
+    ['홈', '<path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>'],
+    ['코스', '<path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14"/>'],
+    ['경보', '<path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0zM12 9v4M12 17h.01"/>'],
+    ['드론', '<circle cx="5" cy="5" r="3"/><circle cx="19" cy="5" r="3"/><circle cx="5" cy="19" r="3"/><circle cx="19" cy="19" r="3"/><rect x="9" y="9" width="6" height="6" rx="1"/><path d="M7 7l2 2M17 7l-2 2M7 17l2-2M17 17l-2-2"/>'],
+    ['더보기', '<circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/>'],
+  ];
+  document.querySelectorAll('.tab').forEach(t => {
+    const on = +t.dataset.on;
+    t.innerHTML = tabs.map(([n, p], i) => `<div class="${i === on ? 'on' : ''}"><svg viewBox="0 0 24 24">${p}</svg>${n}${i === 2 ? '<em>8</em>' : ''}</div>`).join('');
+  });
+
+  // ECM 코스 현황 화면 실측 (경보 홀은 건수만 표시됨)
+  const C = { best: '#1F9D5F', ok: '#3DBB7A', watch: '#F2B01E', warn: '#F07A1A' };
+  const holes = [{a:1},{v:.69},{v:.76},{a:3},{v:.72},{v:.68},{v:.72},{a:5},{v:.72}];
+  const col = h => h.a ? (h.a >= 3 ? C.warn : C.watch) : (h.v >= .7 ? C.best : C.ok);
+
+  document.getElementById('hlist').innerHTML = holes.map((h, i) => `<div class="hrow" style="--c:${col(h)}"><span class="no">${i + 1}</span>
+    <span class="bar"><i style="width:${h.a ? 100 : h.v * 100}%;${h.a ? 'opacity:.35' : ''}"></i></span>
+    ${h.a ? `<span class="val aw">경보 ${h.a}건</span>` : `<span class="val">${h.v.toFixed(2)}</span>`}</div>`).join('');
+
+  // 드론 촬영일 (실측 날짜, 최근순)
+  document.getElementById('dates').innerHTML = ['10-02', '09-29', '09-28', '09-21', '09-18']
+    .map((d, i) => `<span class="${i === 0 ? 'on' : ''}">${d}</span>`).join('');
+
+  // 썸네일: 10-02 정사영상에서 잘라낸 실제 사진
+  const shots = [['코스 전체','전체'],['문제 구역 확대','문제구역'],['클럽하우스 주변','서측'],['남측 홀','남측'],['북측 홀','북측'],['동측 홀','동측']];
+  document.getElementById('thumbs').innerHTML = shots.map(([n, f], k) => {
+    const sel = k === 0 || k === 1;
+    return `<div class="th ${sel ? 'sel' : ''}"><img src="../source/2026-10-02_드론_${f}.jpg" alt="">
+      <span class="cb">${sel ? '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#062217" stroke-width="4" stroke-linecap="round"><path d="M5 12l5 5 9-10"/></svg>' : ''}</span>
+      <span class="cap">${n}</span></div>`;
+  }).join('');
+</script>
+</body>
+</html>

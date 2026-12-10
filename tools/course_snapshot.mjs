@@ -6,7 +6,8 @@
 //   출력이름_윤곽.png      항공 + 코스 윤곽선(페어웨이·그린·티·벙커) + 문제 구역 칸 + 경보 지점
 //   출력이름_윤곽만.png    어두운 바탕 + 윤곽선·문제 구역 (사진이 없을 때 대체용)
 import { createRequire } from 'node:module';
-import { readFileSync, existsSync, writeFileSync, mkdirSync } from 'node:fs';
+import { readFileSync, existsSync, writeFileSync, mkdirSync, mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { resolve, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
@@ -37,6 +38,8 @@ const [W, H] = [+svgM[1] + 2 * +svgM[3], +svgM[2] + 2 * +svgM[4]]; // 지도 화
 const markers = [...src.matchAll(/<div class="leaflet-marker-icon[^>]*translate3d\(([-\d]+)px, ([-\d]+)px[^>]*>([\s\S]*?)<\/div>\s*<\/div>/g)]
   .map(m => ({ x: +m[1], y: +m[2], label: m[3].replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim() }));
 
+// 경보 지점·건수 마커 원본 HTML (ECM 화면 그대로)
+const markerHtml = [...src.matchAll(/<div class="leaflet-marker-icon[^>]*><div[^>]*>[^<]*<\/div><\/div>/g)].map(m => m[0]).join('');
 const dir = filesDir ? resolve(filesDir) : null;
 const missing = [];
 const layerHtml = (withPhoto) => layers.map(l => `<div style="position:absolute;left:0;top:0;z-index:${l.z};opacity:${l.opacity};transform:translate(${l.tx}px,${l.ty}px) scale(${l.scale});transform-origin:0 0">` +
@@ -51,7 +54,8 @@ const page = (mode) => `<!doctype html><meta charset="utf-8"><style>
   #vec{position:absolute;left:${svgM[3]}px;top:${svgM[4]}px;z-index:400}
   ${mode === 'photo' ? '#vec{display:none}' : ''}
   ${mode === 'outline' ? '#vec path[fill="none"]{stroke-opacity:.9;stroke:#CFE8DA;stroke-width:1.6}' : '#vec path[fill="none"]{stroke-opacity:.85;stroke-width:1.6}'}
-</style><div id="map">${mode === 'outline' ? '' : layerHtml(true)}<div id="vec">${svg}</div></div>`;
+  .leaflet-marker-icon{position:absolute;left:0;top:0} #mk{position:absolute;inset:0;z-index:500} ${mode === 'photo' ? '#mk{display:none}' : ''}
+</style><div id="map">${mode === 'outline' ? '' : layerHtml(true)}<div id="vec">${svg}</div><div id="mk">${markerHtml}</div></div>`;
 
 mkdirSync('images/source', { recursive: true });
 const browser = await chromium.launch();
@@ -70,8 +74,11 @@ clip.width = Math.min(W, box.x1 + pad) - clip.x; clip.height = Math.min(H, box.y
 
 const outs = [['outline', '윤곽만']];
 if (dir) outs.push(['photo', '항공'], ['both', '윤곽']);
+const tmp = join(mkdtempSync(join(tmpdir(), 'course-')), 'page.html');
 for (const [mode, suffix] of outs) {
-  await tab.setContent(page(mode), { waitUntil: 'load' });
+  // 로컬 사진 파일을 읽으려면 file:// 주소로 열어야 한다
+  writeFileSync(tmp, page(mode));
+  await tab.goto(pathToFileURL(tmp).href, { waitUntil: 'load' });
   const out = `images/source/${outName}_${suffix}.png`;
   await tab.screenshot({ path: out, clip });
   console.log(`저장: ${out}`);
