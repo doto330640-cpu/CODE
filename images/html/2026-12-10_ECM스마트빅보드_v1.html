@@ -1,0 +1,356 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>ECM 스마트 빅보드</title>
+<link rel="stylesheet" href="_base.css">
+<style>
+  :root {
+    --bg: #07140F; --panel: #0E2119; --panel2: #13291F; --line: #1F3A2E;
+    --ink: #EAF4EE; --ink2: #A9C2B6; --mute: #6F8D80;
+    --brand: #3FD08F; --best: #1F9D5F; --ok: #3DBB7A; --watch: #F2B01E; --warn: #F07A1A; --danger: #F0525A; --sky: #4C9BF0;
+  }
+  body { background: var(--bg); color: var(--ink); }
+  .board { width: 1920px; height: 1080px; padding: 22px 26px 18px; display: grid; gap: 14px;
+    grid-template-rows: 64px 118px 1fr 290px 26px; }
+
+  /* 헤더 */
+  .hd { display: flex; align-items: center; gap: 18px; }
+  .mark { width: 46px; height: 46px; border-radius: 13px; background: linear-gradient(135deg, #3FD08F, #0F7A5C); display: grid; place-items: center; }
+  .ttl b { font-size: 30px; font-weight: 800; letter-spacing: -0.02em; display: block; line-height: 1.1; }
+  .ttl span { font-size: 16px; color: var(--mute); font-weight: 500; }
+  .live { margin-left: 10px; display: inline-flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 700; color: var(--brand); background: rgba(63,208,143,.1); border: 1px solid rgba(63,208,143,.3); border-radius: 20px; padding: 5px 14px; }
+  .live i { width: 9px; height: 9px; border-radius: 50%; background: var(--brand); box-shadow: 0 0 0 4px rgba(63,208,143,.2); }
+  .sp { flex: 1; }
+  .clock { text-align: right; }
+  .clock b { font-size: 44px; font-weight: 800; letter-spacing: -0.02em; line-height: 1; font-variant-numeric: tabular-nums; }
+  .clock span { display: block; font-size: 15px; color: var(--mute); margin-top: 4px; }
+  .wnow { display: flex; align-items: center; gap: 12px; padding: 0 22px; border-left: 1px solid var(--line); border-right: 1px solid var(--line); }
+  .wnow b { font-size: 36px; font-weight: 800; }
+  .wnow small { font-size: 15px; color: var(--ink2); line-height: 1.4; }
+  .conn { display: grid; grid-template-columns: auto auto; gap: 4px 18px; font-size: 14px; color: var(--ink2); }
+  .conn span::before { content: ''; display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 7px; background: var(--c); vertical-align: 1px; }
+
+  /* 패널 공통 */
+  .pn { background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 18px 20px; position: relative; overflow: hidden; }
+  .ph { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+  .ph h3 { font-size: 20px; font-weight: 800; letter-spacing: -0.01em; }
+  .ph .sub { font-size: 14px; color: var(--mute); }
+  .ph .r { margin-left: auto; }
+  .tag { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; padding: 3px 10px; border-radius: 20px; }
+  .t-s { background: rgba(155,125,255,.16); color: #B9A3FF; }
+  .t-d { background: rgba(240,82,90,.16); color: #FF8A90; }
+  .t-o { background: rgba(63,208,143,.14); color: #6EE3AA; }
+
+  /* KPI */
+  .kpis { display: grid; grid-template-columns: repeat(6, 1fr); gap: 14px; }
+  .kpi { padding: 16px 20px; }
+  .kpi .k { font-size: 16px; color: var(--ink2); font-weight: 600; }
+  .kpi .v { font-size: 46px; font-weight: 800; letter-spacing: -0.03em; margin-top: 4px; line-height: 1.05; }
+  .kpi .v small { font-size: 20px; font-weight: 600; color: var(--ink2); margin-left: 3px; }
+  .kpi .n { font-size: 13.5px; color: var(--mute); margin-top: 4px; }
+  .kpi.alert { border-color: rgba(240,82,90,.55); background: linear-gradient(180deg, rgba(240,82,90,.12), var(--panel)); }
+  .kpi .bar { position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: var(--c); }
+
+  /* 메인 */
+  .main { display: grid; grid-template-columns: 1fr 500px 540px; gap: 14px; min-height: 0; }
+  .map { padding: 0; }
+  .map svg { width: 100%; height: 100%; display: block; }
+  .map .ov { position: absolute; left: 18px; top: 16px; display: flex; gap: 10px; align-items: center; }
+  .map .ov h3 { font-size: 20px; font-weight: 800; background: rgba(7,20,15,.78); padding: 6px 14px; border-radius: 10px; }
+  .legend { position: absolute; left: 18px; bottom: 14px; display: flex; gap: 14px; background: rgba(7,20,15,.8); padding: 8px 14px; border-radius: 10px; font-size: 14px; color: var(--ink2); }
+  .legend span::before { content: ''; display: inline-block; width: 11px; height: 11px; border-radius: 3px; background: var(--c); margin-right: 6px; vertical-align: -1px; }
+
+  .col { display: grid; gap: 14px; grid-template-rows: auto 1fr; min-height: 0; }
+  .brief { background: linear-gradient(120deg, #0B3D2E, #0F6B50 70%, #1C8C66); border: none; }
+  .brief .lbl { font-size: 14px; color: #A7DCC5; font-weight: 600; }
+  .brief .head { font-size: 23px; font-weight: 800; margin-top: 6px; line-height: 1.35; letter-spacing: -0.02em; }
+  .brief .chips { display: flex; gap: 7px; margin-top: 10px; }
+  .brief .chips span { font-size: 13.5px; white-space: nowrap; background: rgba(255,255,255,.12); border-radius: 20px; padding: 4px 12px; }
+  .diag .t { display: flex; align-items: center; gap: 12px; }
+  .diag .t .no { width: 34px; height: 34px; border-radius: 9px; background: var(--danger); display: grid; place-items: center; font-weight: 800; font-size: 18px; }
+  .diag .t b { font-size: 21px; font-weight: 800; }
+  .gauge { margin: 14px 0 4px; height: 14px; border-radius: 7px; display: flex; overflow: hidden; position: relative; }
+  .gpin { position: relative; height: 26px; }
+  .gpin span { position: absolute; transform: translateX(-50%); font-size: 13px; font-weight: 800; background: var(--danger); padding: 2px 8px; border-radius: 6px; }
+  .gs { display: flex; justify-content: space-between; font-size: 12.5px; color: var(--mute); }
+  .facts { display: none; }
+  .facts div { background: var(--panel2); border-radius: 10px; padding: 8px 10px; }
+  .facts small { font-size: 12.5px; color: var(--mute); display: block; }
+  .facts b { font-size: 20px; font-weight: 800; }
+  .todo { margin-top: 14px; background: rgba(63,208,143,.09); border: 1px solid rgba(63,208,143,.25); border-radius: 12px; padding: 11px 14px; font-size: 15.5px; line-height: 1.5; color: #D5EFE2; }
+  .todo b { color: var(--brand); display: block; font-size: 14px; margin-bottom: 2px; }
+
+  /* 드론 데이터 */
+  .drone .meta { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+  .drone .meta div { background: var(--panel2); border-radius: 10px; padding: 8px 12px; }
+  .drone .meta small { font-size: 12.5px; color: var(--mute); display: block; }
+  .drone .meta b { font-size: 16px; white-space: nowrap; font-weight: 700; }
+  .thumbs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .th { position: relative; border-radius: 11px; overflow: hidden; border: 2px solid transparent; height: 118px; }
+  .th.sel { border-color: var(--brand); }
+  .th svg { width: 100%; height: 100%; display: block; }
+  .th .cb { position: absolute; left: 8px; top: 8px; width: 22px; height: 22px; border-radius: 6px; border: 2px solid rgba(255,255,255,.85); background: rgba(0,0,0,.25); display: grid; place-items: center; }
+  .th.sel .cb { background: var(--brand); border-color: var(--brand); }
+  .th .cap { position: absolute; left: 0; right: 0; bottom: 0; padding: 14px 9px 6px; font-size: 13px; font-weight: 600; background: linear-gradient(transparent, rgba(0,0,0,.75)); display: flex; justify-content: space-between; }
+  .th .ty { position: absolute; right: 7px; top: 7px; font-size: 11.5px; font-weight: 800; padding: 2px 7px; border-radius: 5px; background: rgba(0,0,0,.55); }
+  .dl { display: flex; align-items: center; gap: 12px; margin-top: 12px; }
+  .dl .cnt { font-size: 15px; color: var(--ink2); }
+  .dl .cnt b { color: var(--brand); font-size: 18px; }
+  .btn { display: inline-flex; align-items: center; gap: 8px; border-radius: 11px; padding: 10px 18px; font-size: 16px; font-weight: 700; border: 1px solid var(--line); color: var(--ink2); }
+  .btn.pri { background: var(--brand); border-color: var(--brand); color: #062217; margin-left: auto; }
+  .btn svg { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+
+  /* 하단 */
+  .bottom { display: grid; grid-template-columns: 540px 1fr 540px 360px; gap: 14px; min-height: 0; }
+  .heat { display: grid; grid-template-columns: 76px repeat(9, 1fr); gap: 6px; align-items: center; }
+  .heat .h { text-align: center; font-size: 15px; color: var(--mute); font-weight: 700; }
+  .heat .rl { font-size: 15px; color: var(--ink2); }
+  .heat .c { height: 50px; border-radius: 8px; display: grid; place-items: center; font-size: 15px; font-weight: 800; color: #fff; }
+  .hl { display: flex; gap: 12px; margin-top: 12px; font-size: 13px; color: var(--ink2); }
+  .hl span::before { content: ''; display: inline-block; width: 10px; height: 10px; border-radius: 3px; background: var(--c); margin-right: 5px; }
+  .fc { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; text-align: center; }
+  .fc > div { background: var(--panel2); border-radius: 11px; padding: 8px 2px 7px; }
+  .fc .d { font-size: 15px; font-weight: 700; }
+  .fc .d.sat { color: #7FB4FF; } .fc .d.sun { color: #FF8A90; }
+  .fc .t { font-size: 18px; font-weight: 800; }
+  .fc .t small { display: block; color: var(--mute); font-weight: 600; font-size: 14px; }
+  .fc .p { font-size: 13.5px; color: var(--sky); font-weight: 700; margin-top: 3px; }
+  .rain { margin-top: 10px; font-size: 14.5px; white-space: nowrap; overflow: hidden; color: var(--ink2); background: rgba(76,155,240,.1); border: 1px solid rgba(76,155,240,.3); border-radius: 11px; padding: 9px 13px; }
+  .rain b { color: #9CC7FF; }
+  .work { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .work div { background: var(--panel2); border-radius: 10px; padding: 9px 12px; }
+  .work small { font-size: 13px; color: var(--mute); display: block; }
+  .work b { font-size: 22px; font-weight: 800; }
+  .work b span { font-size: 14px; color: var(--mute); }
+  .rec { margin-top: 12px; font-size: 15px; line-height: 1.45; color: var(--brand); font-weight: 700; }
+
+  .foot { display: flex; align-items: center; gap: 26px; font-size: 14px; color: var(--mute); }
+  .foot .tick { color: var(--ink2); }
+  .foot .tick b { color: var(--watch); margin-right: 6px; }
+</style>
+</head>
+<body>
+<div class="board">
+
+  <!-- 헤더 -->
+  <div class="hd">
+    <div class="mark"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><path d="M4 18c3-8 9-12 16-13"/><path d="M4 12c2-3 5-5 9-6"/></svg></div>
+    <div class="ttl"><b>라비돌CC 코스관리 스마트 빅보드</b><span>ECM Course Intelligence · 퍼블릭 9홀 · 코스관리 사무실 상황판</span></div>
+    <span class="live"><i></i>실시간</span>
+    <div class="sp"></div>
+    <div class="conn">
+      <span style="--c:var(--danger)">토양센서 수신 0건/1h</span>
+      <span style="--c:var(--brand)">기상청 연결</span>
+      <span style="--c:var(--brand)">드론 데이터 동기화</span>
+      <span style="--c:var(--brand)">AI 브리핑 03:00</span>
+    </div>
+    <div class="wnow">
+      <svg width="52" height="52" viewBox="0 0 64 64"><circle cx="24" cy="24" r="12" fill="#FFC531"/><path d="M22 50h26a10 10 0 0 0 0-20 14 14 0 0 0-26 4 8 8 0 0 0 0 16z" fill="#DCE6EF"/></svg>
+      <b>22.5°</b>
+      <small>구름많음 · 습도 42%<br>서북서 2.7m/s · 강수 0%</small>
+    </div>
+    <div class="clock"><b>14:30</b><span>2026.10.09 (금)</span></div>
+  </div>
+
+  <!-- KPI -->
+  <div class="kpis">
+    <div class="pn kpi" style="--c:#9B7DFF"><div class="k">코스 건강지수 (TSI)</div><div class="v">0.66<small>NDVI 평균</small></div><div class="n">드론 촬영 기준 · 시안 예시</div><i class="bar"></i></div>
+    <div class="pn kpi alert" style="--c:var(--danger)"><div class="k">주의 구역</div><div class="v" style="color:#FF8A90">1<small>곳</small></div><div class="n">경보 1 · Qbics D002</div><i class="bar"></i></div>
+    <div class="pn kpi alert" style="--c:var(--danger)"><div class="k">뿌리층 수분 (10cm)</div><div class="v" style="color:#FF8A90">3.5<small>%</small></div><div class="n">정상 18~28% · 10-08 14:51</div><i class="bar"></i></div>
+    <div class="pn kpi" style="--c:var(--watch)"><div class="k">지온</div><div class="v">24.2<small>°C</small></div><div class="n">생육 정체 기준 25°C 이하</div><i class="bar"></i></div>
+    <div class="pn kpi" style="--c:var(--warn)"><div class="k">센서 수신</div><div class="v">0<small>% · 1대</small></div><div class="n">최근 1시간 수신 없음</div><i class="bar"></i></div>
+    <div class="pn kpi" style="--c:var(--sky)"><div class="k">드론 데이터</div><div class="v">6<small>장 · 최근 촬영</small></div><div class="n">로컬 받기 가능 · 시안 예시</div><i class="bar"></i></div>
+  </div>
+
+  <!-- 메인 -->
+  <div class="main">
+    <div class="pn map">
+      <svg id="course" viewBox="-10 -70 1020 660" preserveAspectRatio="xMidYMid slice"></svg>
+      <div class="ov"><h3>코스 지도 · 식생지수(NDVI)</h3><span class="tag t-s">시안 예시: 홀 배치·식생지수</span></div>
+      <div class="legend">
+        <span style="--c:var(--best)">최상 0.70↑</span><span style="--c:var(--ok)">양호</span><span style="--c:var(--watch)">주의</span><span style="--c:var(--warn)">경고</span><span style="--c:var(--danger)">위험 0.25↓</span>
+      </div>
+    </div>
+
+    <div class="col">
+      <div class="pn brief">
+        <div class="lbl">ECM AI 브리핑 · 10-09 03:01 자동 생성</div>
+        <div class="head">최근 일주일간 비가 없어<br>코스 전반 관수가 필요합니다</div>
+        <div class="chips"><span>뿌리층 건조 경보 1곳</span><span>무강수 7일째</span><span>10/12(월) 비 예보 60%</span></div>
+      </div>
+      <div class="pn diag">
+        <div class="ph"><h3>ECM 진단</h3><span class="sub">AI 원인 분석·조치</span><span class="r tag t-d">위험</span></div>
+        <div class="t"><span class="no">1</span><b>Qbics D002 — 뿌리층이 말랐습니다</b></div>
+        <div class="gauge" id="gauge"></div>
+        <div class="gpin"><span style="left:8.75%;top:2px">3.5%</span></div>
+        <div class="gs"><span>0</span><span>14 마름</span><span>18~28 정상</span><span>33 과습</span><span>40%</span></div>
+        <div class="facts">
+          <div><small>수분</small><b style="color:#FF8A90">3.5%</b></div>
+          <div><small>정상 범위</small><b>18~28%</b></div>
+          <div><small>이어진 시간</small><b style="color:#FF8A90">0.3h</b></div>
+          <div><small>지온</small><b>24.2°C</b></div>
+        </div>
+        <div class="todo"><b>오늘의 조치</b>오늘 중 관수. 한 번에 많이 주기보다 나눠 적셔야 물이 스밉니다. 물이 겉돌면 침투제를 함께 쓰십시오.</div>
+      </div>
+    </div>
+
+    <div class="pn drone">
+      <div class="ph"><h3>드론 데이터</h3><span class="sub">데이터관리 › 드론데이터</span><span class="r tag t-s">시안 예시</span></div>
+      <div class="meta">
+        <div><small>최근 촬영</small><b>10-08 06:40</b></div>
+        <div><small>촬영 범위</small><b>전 9홀 · 고도 80m</b></div>
+        <div><small>산출물</small><b>RGB·NDVI·열화상</b></div>
+      </div>
+      <div class="thumbs" id="thumbs"></div>
+      <div class="dl">
+        <span class="cnt"><b>3</b>장 선택 · 약 86MB</span>
+        <span class="btn"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 12l3 3 5-6"/></svg>전체 선택</span>
+        <span class="btn pri"><svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 20h16"/></svg>로컬로 받기</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- 하단 -->
+  <div class="bottom">
+    <div class="pn">
+      <div class="ph"><h3>홀별 식생지수</h3><span class="sub">NDVI · 티/페어웨이/그린</span><span class="r tag t-s">시안 예시</span></div>
+      <div class="heat" id="heat"></div>
+      <div class="hl"><span style="--c:var(--best)">최상</span><span style="--c:var(--ok)">양호</span><span style="--c:var(--watch)">주의</span><span style="--c:var(--warn)">경고</span><span style="--c:var(--danger)">위험</span></div>
+    </div>
+    <div class="pn">
+      <div class="ph"><h3>토양센서 7일 추이</h3><span class="sub">Qbics D002 · 수분(%)·지온(°C)</span></div>
+      <svg id="series" viewBox="0 0 430 185" style="width:100%;height:225px"></svg>
+    </div>
+    <div class="pn">
+      <div class="ph"><h3>주간 예보</h3><span class="sub">기상청 · Open-Meteo</span></div>
+      <div class="fc" id="fc"></div>
+      <div class="rain"><b>관수 계획</b> — 11일(일) 비 예보 전까지 D002 구역 우선 관수</div>
+    </div>
+    <div class="pn">
+      <div class="ph"><h3>작업 진행</h3><span class="sub">오늘 배정 0건</span></div>
+      <div class="work" id="work"></div>
+      <div class="rec">진단 1건 → 관수 작업 배정 권장</div>
+    </div>
+  </div>
+
+  <div class="foot">
+    <span class="tick"><b>공지</b>데이터관리 › 드론데이터에 ‘로컬로 받기’ 추가 — 필요한 이미지를 선택해 PC로 내려받을 수 있습니다.</span>
+    <span class="sp"></span>
+    <span>디자인 시안 · 날씨·센서·진단·브리핑은 2026-10-09 데모 서버 값, 홀 배치·식생지수·드론 이미지는 시안용 예시</span>
+  </div>
+</div>
+
+<script>
+  const C = { best: '#1F9D5F', ok: '#3DBB7A', watch: '#F2B01E', warn: '#F07A1A', danger: '#F0525A' };
+  const grade = v => v >= 0.7 ? C.best : v >= 0.55 ? C.ok : v >= 0.4 ? C.watch : v >= 0.25 ? C.warn : C.danger;
+  const ndvi = [[0.74,0.71,0.68],[0.69,0.66,0.62],[0.72,0.58,0.47],[0.75,0.73,0.70],[0.66,0.52,0.36],[0.71,0.69,0.64],[0.73,0.70,0.66],[0.68,0.61,0.55],[0.76,0.72,0.69]];
+
+  // 히트맵
+  let h = '<div></div>' + ndvi.map((_, i) => `<div class="h">${i + 1}</div>`).join('');
+  ['티', '페어웨이', '그린'].forEach((lab, r) => {
+    h += `<div class="rl">${lab}</div>` + ndvi.map(v => `<div class="c" style="background:${grade(v[r])}">${v[r].toFixed(2).slice(1)}</div>`).join('');
+  });
+  document.getElementById('heat').innerHTML = h;
+
+  // 코스 지도 (야간형)
+  const holes = [
+    [[90,440],[150,350],[170,270]], [[230,260],[300,220],[380,180]], [[420,140],[500,95],[590,80]],
+    [[640,95],[720,125],[800,115]], [[860,160],[880,250],[850,330]], [[790,390],[700,440],[610,450]],
+    [[560,390],[500,330],[430,300]], [[390,360],[320,410],[250,440]], [[330,490],[430,490],[500,490]],
+  ];
+  let s = `<defs>
+    <radialGradient id="bgG" cx="50%" cy="45%" r="75%"><stop offset="0" stop-color="#2C5238"/><stop offset="1" stop-color="#15301F"/></radialGradient>
+    <pattern id="trees" width="26" height="26" patternUnits="userSpaceOnUse"><circle cx="8" cy="8" r="7" fill="#0F2A1A"/><circle cx="20" cy="19" r="6" fill="#143222"/></pattern>
+    <filter id="sh" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="2" stdDeviation="3" flood-opacity=".5"/></filter>
+    <filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="8"/></filter>
+  </defs>
+  <rect x="-40" y="-90" width="1080" height="720" fill="url(#bgG)"/>
+  <path d="M0 0h1000v30c-120 20-240-10-360 10S380 30 260 14 60 50 0 30z" fill="url(#trees)"/>
+  <path d="M955 0h45v520h-45c-20-80 10-160-6-260S970 80 955 0z" fill="url(#trees)"/>
+  <path d="M0 70c40 60 10 140 30 220s-10 160 0 230H0z" fill="url(#trees)"/>
+  <ellipse cx="560" cy="245" rx="70" ry="40" fill="#2F6FA8"/><ellipse cx="548" cy="238" rx="40" ry="16" fill="#4C8CC4" opacity=".6"/>
+  <path d="M120 490 C 300 470 380 280 560 300 S 820 240 880 130" fill="none" stroke="#8FA99A" stroke-width="4" stroke-dasharray="2 9" stroke-linecap="round" opacity=".5"/>`;
+  holes.forEach(([t, m, g], i) => {
+    const d = `M${t[0]} ${t[1]} Q${m[0]} ${m[1]} ${g[0]} ${g[1]}`;
+    const [vt, vf, vg] = ndvi[i];
+    s += `<path d="${d}" fill="none" stroke="#3E6A4A" stroke-width="56" stroke-linecap="round" opacity=".6"/>`;
+    s += `<path d="${d}" fill="none" stroke="${grade(vf)}" stroke-width="32" stroke-linecap="round" opacity=".9"/>`;
+    s += `<ellipse cx="${(m[0] + g[0]) / 2 + 20}" cy="${(m[1] + g[1]) / 2 + 22}" rx="11" ry="7" fill="#CDBF98" opacity=".8"/>`;
+    s += `<circle cx="${g[0]}" cy="${g[1]}" r="21" fill="${grade(vg)}" stroke="#fff" stroke-width="3" filter="url(#sh)"/>`;
+    s += `<line x1="${g[0]}" y1="${g[1]}" x2="${g[0]}" y2="${g[1] - 30}" stroke="#fff" stroke-width="2"/><path d="M${g[0]} ${g[1] - 30}l12 4-12 4z" fill="#F0525A"/>`;
+    s += `<rect x="${t[0] - 13}" y="${t[1] - 9}" width="26" height="18" rx="5" fill="${grade(vt)}" stroke="#fff" stroke-width="2.5"/>`;
+    s += `<circle cx="${t[0] - 22}" cy="${t[1] - 22}" r="15" fill="#EAF4EE" filter="url(#sh)"/><text x="${t[0] - 22}" y="${t[1] - 17}" text-anchor="middle" font-size="15" font-weight="800" fill="#07140F">${i + 1}</text>`;
+  });
+  s += `<circle cx="850" cy="330" r="44" fill="#F0525A" opacity=".35" filter="url(#glow)"/>`;
+  s += `<circle cx="850" cy="330" r="36" fill="none" stroke="#F0525A" stroke-width="3" stroke-dasharray="5 5"/>`;
+  s += `<g filter="url(#sh)"><rect x="660" y="290" width="168" height="36" rx="9" fill="#F0525A"/><text x="744" y="314" text-anchor="middle" font-size="15" font-weight="800" fill="#fff">5번 그린 경고 0.36</text></g>`;
+  // 드론 비행 경로
+  s += `<path d="M60 70 H940 M940 70 V150 H60 V230 H940 V310 H60 V390 H940" fill="none" stroke="#7FB4FF" stroke-width="1.5" stroke-dasharray="6 8" opacity=".35"/>`;
+  s += `<g transform="translate(940 390)"><circle r="14" fill="#4C9BF0" opacity=".25"/><circle r="6" fill="#7FB4FF"/></g>`;
+  s += `<text x="932" y="420" text-anchor="end" font-size="13" fill="#9CC7FF" font-weight="700">드론 촬영 경로 · 10-08 06:40</text>`;
+  document.getElementById('course').innerHTML = s;
+
+  // 게이지
+  const max = 40, bands = [[0,14,'#F0525A'],[14,18,'#F2B01E'],[18,28,'#3DBB7A'],[28,33,'#F2B01E'],[33,40,'#4C9BF0']];
+  document.getElementById('gauge').innerHTML = bands.map(([a, b, c]) => `<div style="width:${(b - a) / max * 100}%;background:${c}"></div>`).join('');
+
+  // 드론 썸네일 (시안용 일러스트)
+  const shots = [
+    ['5번 홀', 'NDVI', true], ['3번 홀', 'NDVI', true], ['5번 그린', '열화상', true],
+    ['1번 홀', 'RGB', false], ['8번 홀', 'RGB', false], ['전체 정사', 'RGB', false],
+  ];
+  const pal = {
+    RGB: ['#3F6B3A', '#5E9150', '#7DB36A', '#D9CCA6'],
+    NDVI: ['#A3271F', '#E8A23A', '#9CCB4F', '#1E7A3A'],
+    '열화상': ['#2B1B6B', '#B4247A', '#F07A1A', '#FFE066'],
+  };
+  document.getElementById('thumbs').innerHTML = shots.map(([n, ty, sel], k) => {
+    const p = pal[ty], seed = k * 37;
+    let g = `<rect width="200" height="120" fill="${p[0]}"/>`;
+    g += `<path d="M-10 ${90 - k * 4} Q 80 ${30 + k * 6} 210 ${50 + k * 3}" stroke="${p[2]}" stroke-width="46" fill="none"/>`;
+    g += `<path d="M-10 ${90 - k * 4} Q 80 ${30 + k * 6} 210 ${50 + k * 3}" stroke="${p[3]}" stroke-width="16" fill="none" opacity=".8"/>`;
+    g += `<circle cx="${140 + (seed % 30)}" cy="${48 + (seed % 20)}" r="17" fill="${ty === 'RGB' ? '#8FC97A' : p[1]}"/>`;
+    if (ty !== 'RGB') g += `<circle cx="${140 + (seed % 30)}" cy="${48 + (seed % 20)}" r="8" fill="${ty === 'NDVI' ? p[0] : p[3]}"/>`;
+    g += `<ellipse cx="${60 + (seed % 40)}" cy="${30}" rx="12" ry="7" fill="${ty === 'RGB' ? '#E8DCC0' : p[1]}" opacity=".9"/>`;
+    for (let j = 0; j < 7; j++) g += `<circle cx="${(j * 41 + seed) % 200}" cy="${j % 2 ? 112 : 8}" r="12" fill="${p[0]}" opacity=".9"/>`;
+    return `<div class="th ${sel ? 'sel' : ''}"><svg viewBox="0 0 200 120" preserveAspectRatio="xMidYMid slice">${g}</svg>
+      <span class="cb">${sel ? '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#062217" stroke-width="4" stroke-linecap="round"><path d="M5 12l5 5 9-10"/></svg>' : ''}</span>
+      <span class="ty">${ty}</span><span class="cap"><span>${n}</span><span>10-08</span></span></div>`;
+  }).join('');
+
+  // 토양센서 7일 추이 (데모 서버 실제 값, 수분 0은 결측)
+  const series = [['10-02',0,26.1],['10-03',0,26.6],['10-04',0,26.1],['10-05',3,21.7],['10-06',0,25.5],['10-07',0,25.1],['10-08',6.1,20.3]];
+  const W = 430, Hh = 185, L = 30, R = 30, T = 8, B = 22;
+  const x = i => L + i * (W - L - R) / (series.length - 1);
+  const yV = v => T + (1 - v / 40) * (Hh - T - B);
+  const yT = v => T + (1 - (v - 10) / 25) * (Hh - T - B);
+  let g = `<rect x="${L}" y="${yV(28)}" width="${W - L - R}" height="${yV(18) - yV(28)}" fill="#3DBB7A" opacity=".16"/>`;
+  g += `<text x="${W - R - 4}" y="${yV(28) - 6}" text-anchor="end" font-size="14" fill="#6EE3AA" font-weight="700">정상 18~28%</text>`;
+  [0, 20, 40].forEach(v => { g += `<line x1="${L}" x2="${W - R}" y1="${yV(v)}" y2="${yV(v)}" stroke="#1F3A2E"/><text x="${L - 8}" y="${yV(v) + 4}" text-anchor="end" font-size="14" fill="#6F8D80">${v}</text>`; });
+  [10, 20, 30].forEach(v => { g += `<text x="${W - R + 6}" y="${yT(v) + 4}" font-size="14" fill="#F07A1A">${v}°</text>`; });
+  g += `<line x1="${L}" x2="${W - R}" y1="${yV(14)}" y2="${yV(14)}" stroke="#F0525A" stroke-dasharray="4 4"/><text x="${L + 6}" y="${yV(14) - 5}" font-size="14" fill="#FF8A90" font-weight="700">마름 기준 14%</text>`;
+  g += `<polyline points="${series.map((d, i) => `${x(i)},${yT(d[2])}`).join(' ')}" fill="none" stroke="#F07A1A" stroke-width="3" stroke-linejoin="round"/>`;
+  series.forEach((d, i) => {
+    g += `<text x="${x(i)}" y="${Hh - 4}" text-anchor="middle" font-size="14" fill="#6F8D80">${d[0]}</text>`;
+    if (d[1] > 0) g += `<circle cx="${x(i)}" cy="${yV(d[1])}" r="6" fill="#4C9BF0" stroke="#0E2119" stroke-width="2"/><text x="${x(i)}" y="${yV(d[1]) - 10}" text-anchor="middle" font-size="13" font-weight="800" fill="#9CC7FF">${d[1]}%</text>`;
+    else g += `<circle cx="${x(i)}" cy="${yV(0)}" r="4" fill="#0E2119" stroke="#6F8D80" stroke-width="2"/>`;
+  });
+  document.getElementById('series').innerHTML = g;
+
+  // 주간 예보 (데모 서버 값)
+  const fc = [['금','sun',26,13,30],['토','partly',26,16,30],['일','rain',25,17,60],['월','rain',25,18,43],['화','partly',20,10,10],['수','partly',18,8,1],['목','cloud',20,8,16]];
+  const wi = {
+    sun: '<circle cx="15" cy="15" r="7" fill="#FFC531"/>',
+    partly: '<circle cx="11" cy="11" r="6" fill="#FFC531"/><path d="M10 25h13a5 5 0 0 0 0-10 7 7 0 0 0-13 2 4 4 0 0 0 0 8z" fill="#CBD8E4"/>',
+    cloud: '<path d="M7 24h16a6 6 0 0 0 0-12 8 8 0 0 0-15 2 5 5 0 0 0-1 10z" fill="#B9C6D2"/>',
+    rain: '<path d="M7 18h16a6 6 0 0 0 0-12 8 8 0 0 0-15 2 5 5 0 0 0-1 10z" fill="#A9B8C6"/><path d="M10 21l-2 5M16 21l-2 5M22 21l-2 5" stroke="#4C9BF0" stroke-width="2" stroke-linecap="round"/>',
+  };
+  document.getElementById('fc').innerHTML = fc.map(([d, w, tx, tn, p], i) =>
+    `<div><div class="d ${d === '토' ? 'sat' : d === '일' ? 'sun' : ''}">${d} ${9 + i}</div><svg width="30" height="30" viewBox="0 0 30 30" style="margin:4px 0 2px">${wi[w]}</svg><div class="t">${tx}°<small>${tn}°</small></div><div class="p">${p}%</div></div>`).join('');
+
+  document.getElementById('work').innerHTML = ['잔디','조경','관수','정비','갱신','공사']
+    .map(t => `<div><small>${t}</small><b>0<span> / 0</span></b></div>`).join('');
+</script>
+</body>
+</html>
