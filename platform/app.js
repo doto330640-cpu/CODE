@@ -121,9 +121,9 @@
     hit.addEventListener('pointermove', move); hit.addEventListener('pointerdown', move);
     hit.addEventListener('pointerleave', () => { rule.setAttribute('display', 'none'); tip.hidden = true; });
   }
-  function rainEtChart(host, d) {
+  function rainEtChart(host, d, hh) {
     host.replaceChildren();
-    const W = Math.max(host.clientWidth, 260), H = 230, m = { t: 12, r: 12, b: 26, l: 38 }, n = d.length;
+    const W = Math.max(host.clientWidth, 260), H = hh || 230, m = { t: 12, r: 12, b: 26, l: 38 }, n = d.length;
     const nz = nice(0, Math.max(4, ...d.map((x) => Math.max(x.rain || 0, x.et0 || 0)))), hi = nz.hi;
     const bw = Math.max(3, ((W - m.l - m.r) / n) * 0.6), cx = (i) => m.l + ((i + 0.5) / n) * (W - m.l - m.r);
     const y = (v) => m.t + (1 - v / hi) * (H - m.t - m.b);
@@ -408,12 +408,24 @@
     draw(); window.__redraw = draw;
   }
 
+  /* ---------- 빅보드에 넘겨 주는 도구 ---------- */
+  const bigApi = () => ({ DATA, SENS, DR, DRONE, WX, STATUS, GRADE, GRADE_DARK, metrics, reasons, wxAfter, lineChart, rainEtChart, spark, spikes, topRisk, lastOf, pn, el, s, f1, f2, md, mdw, gap, sgn, sum, go: (r, i) => { location.hash = r === 'team' ? '#big/team/' + encodeURIComponent(DATA.courses[i].name) : '#big/exec'; } });
+
   /* ---------- 라우팅 ---------- */
   function go(r, i) { location.hash = r === 'team' ? '#team/' + encodeURIComponent(DATA.courses[i != null ? i : teamIdx].name) : '#exec'; }
   function route() {
     if (!DATA) return;
     const h = decodeURIComponent(location.hash.slice(1)) || store.get('ecm.role', 'exec');
-    const [r, name] = h.split('/');
+    const [r, name, name2] = h.split('/');
+    if (window.ECMBIG) window.ECMBIG.stop();
+    if (r === 'big' && window.ECMBIG) { // 빅보드: 대형 화면용 전체 화면 보기
+      document.body.classList.add('is-big');
+      if (name === 'team' && name2) { const i = DATA.courses.findIndex((c) => c.name === name2); if (i >= 0) teamIdx = i; }
+      window.__redraw = null;
+      window.ECMBIG.render(bigApi(), name === 'team' ? 'team' : 'exec', teamIdx);
+      return;
+    }
+    document.body.classList.remove('is-big');
     role = r === 'team' ? 'team' : 'exec';
     if (name) { const i = DATA.courses.findIndex((c) => c.name === name); if (i >= 0) teamIdx = i; }
     store.set('ecm.role', role === 'team' ? 'team/' + DATA.courses[teamIdx].name : 'exec');
