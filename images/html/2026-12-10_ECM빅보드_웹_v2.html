@@ -1,0 +1,302 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>ECM 스마트 빅보드 — 웹</title>
+<link rel="stylesheet" href="_base.css">
+<style>
+  :root {
+    --bg: #07140F; --panel: #0E2119; --panel2: #13291F; --line: #1F3A2E;
+    --ink: #EAF4EE; --ink2: #A9C2B6; --mute: #6F8D80;
+    --brand: #3FD08F; --best: #1F9D5F; --ok: #3DBB7A; --watch: #F2B01E; --warn: #F07A1A; --danger: #F0525A; --sky: #4C9BF0; --violet: #9B7DFF;
+  }
+  body { background: var(--bg); color: var(--ink); }
+  .board { width: 1920px; height: 1080px; padding: 22px 26px 18px; display: grid; gap: 14px; grid-template-rows: 64px 118px 1fr 282px 24px; }
+  .hd { display: flex; align-items: center; gap: 18px; }
+  .mark { width: 46px; height: 46px; border-radius: 13px; background: linear-gradient(135deg, #3FD08F, #0F7A5C); display: grid; place-items: center; }
+  .ttl b { font-size: 30px; font-weight: 800; letter-spacing: -0.02em; display: block; line-height: 1.1; }
+  .ttl span { font-size: 16px; color: var(--mute); font-weight: 500; }
+  .live { display: inline-flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 700; color: var(--brand); background: rgba(63,208,143,.1); border: 1px solid rgba(63,208,143,.3); border-radius: 20px; padding: 5px 14px; }
+  .live i { width: 9px; height: 9px; border-radius: 50%; background: var(--brand); box-shadow: 0 0 0 4px rgba(63,208,143,.2); }
+  .sp { flex: 1; }
+  .basis { text-align: right; padding-right: 22px; border-right: 1px solid var(--line); }
+  .basis small { display: block; font-size: 14px; color: var(--mute); }
+  .basis b { font-size: 20px; font-weight: 800; }
+  .clock { text-align: right; }
+  .clock b { font-size: 44px; font-weight: 800; letter-spacing: -0.02em; line-height: 1; }
+  .clock span { display: block; font-size: 15px; color: var(--mute); margin-top: 4px; }
+
+  .pn { background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 18px 20px; position: relative; overflow: hidden; }
+  .ph { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+  .ph h3 { font-size: 20px; font-weight: 800; letter-spacing: -0.01em; }
+  .ph .sub { font-size: 14px; color: var(--mute); }
+  .ph .r { margin-left: auto; }
+  .tag { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; padding: 3px 10px; border-radius: 20px; white-space: nowrap; }
+  .t-s { background: rgba(155,125,255,.16); color: #B9A3FF; }
+  .t-d { background: rgba(240,82,90,.16); color: #FF8A90; }
+  .t-w { background: rgba(242,176,30,.16); color: #FFCB5C; }
+  .t-o { background: rgba(63,208,143,.14); color: #6EE3AA; }
+
+  .kpis { display: grid; grid-template-columns: repeat(6, 1fr); gap: 14px; }
+  .kpi { padding: 16px 20px; }
+  .kpi .k { font-size: 16px; color: var(--ink2); font-weight: 600; }
+  .kpi .v { font-size: 46px; font-weight: 800; letter-spacing: -0.03em; margin-top: 4px; line-height: 1.05; }
+  .kpi .v small { font-size: 20px; font-weight: 600; color: var(--ink2); margin-left: 4px; }
+  .kpi .n { font-size: 13.5px; color: var(--mute); margin-top: 4px; }
+  .kpi.alert { border-color: rgba(240,82,90,.55); background: linear-gradient(180deg, rgba(240,82,90,.12), var(--panel)); }
+  .kpi.caution { border-color: rgba(242,176,30,.45); background: linear-gradient(180deg, rgba(242,176,30,.09), var(--panel)); }
+  .kpi .bar { position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: var(--c); }
+
+  .main { display: grid; grid-template-columns: 1fr 470px 520px; gap: 14px; min-height: 0; }
+  .map { padding: 0; }
+  .map svg { width: 100%; height: 100%; display: block; }
+  .map .ov { position: absolute; left: 18px; top: 16px; display: flex; gap: 10px; align-items: center; }
+  .map .ov h3 { font-size: 20px; font-weight: 800; background: rgba(7,20,15,.8); padding: 6px 14px; border-radius: 10px; }
+  .layers { position: absolute; right: 16px; top: 16px; display: flex; gap: 4px; background: rgba(7,20,15,.82); border-radius: 11px; padding: 4px; }
+  .layers span { font-size: 14px; font-weight: 700; color: var(--ink2); padding: 6px 12px; border-radius: 8px; }
+  .layers span.on { background: var(--brand); color: #062217; }
+  .legend { position: absolute; left: 18px; bottom: 14px; display: flex; gap: 14px; background: rgba(7,20,15,.82); padding: 8px 14px; border-radius: 10px; font-size: 14px; color: var(--ink2); }
+  .legend span::before { content: ''; display: inline-block; width: 11px; height: 11px; border-radius: 3px; background: var(--c); margin-right: 6px; vertical-align: -1px; }
+
+  /* 경보 */
+  .alerts { display: grid; gap: 9px; }
+  .al { display: grid; grid-template-columns: 6px 1fr auto; gap: 12px; align-items: center; background: var(--panel2); border-radius: 12px; padding: 11px 14px 11px 0; overflow: hidden; }
+  .al i { height: 100%; background: var(--c); }
+  .al b { font-size: 17.5px; font-weight: 800; display: block; }
+  .al small { font-size: 13.5px; color: var(--ink2); }
+  .al .go { font-size: 13.5px; font-weight: 700; color: var(--brand); border: 1px solid rgba(63,208,143,.35); border-radius: 8px; padding: 5px 10px; white-space: nowrap; }
+  .more { margin-top: 10px; font-size: 14.5px; color: var(--mute); }
+  .ai { margin-top: 12px; background: linear-gradient(120deg, #0B3D2E, #0F6B50); border-radius: 13px; padding: 13px 16px; }
+  .ai small { font-size: 13px; color: #A7DCC5; font-weight: 600; }
+  .ai p { font-size: 16.5px; font-weight: 700; line-height: 1.45; margin-top: 3px; }
+
+  /* 드론 */
+  .tl { display: flex; align-items: flex-end; gap: 0; height: 74px; position: relative; margin: 2px 4px 6px; }
+  .tl::before { content: ''; position: absolute; left: 0; right: 0; bottom: 22px; height: 2px; background: var(--line); }
+  .tl div { flex: 1; text-align: center; position: relative; }
+  .tl div i { display: block; width: 12px; height: 12px; border-radius: 50%; margin: 0 auto 6px; background: var(--c); border: 2px solid var(--panel); position: relative; z-index: 1; }
+  .tl div span { display: block; height: 16px; font-size: 11.5px; color: var(--mute); }
+  .tl div.last span { color: var(--ink); font-weight: 800; }
+  .tl div.last i { width: 18px; height: 18px; box-shadow: 0 0 0 5px rgba(76,155,240,.25); }
+  .tl div em { position: absolute; bottom: 44px; left: 50%; transform: translateX(-50%); font-style: normal; font-size: 12px; font-weight: 800; color: #9CC7FF; white-space: nowrap; }
+  .thumbs { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+  .th { position: relative; border-radius: 10px; overflow: hidden; border: 2px solid transparent; height: 112px; }
+  .th.sel { border-color: var(--brand); }
+  .th svg { width: 100%; height: 100%; display: block; }
+  .th .cb { position: absolute; left: 7px; top: 7px; width: 20px; height: 20px; border-radius: 6px; border: 2px solid rgba(255,255,255,.85); background: rgba(0,0,0,.25); display: grid; place-items: center; }
+  .th.sel .cb { background: var(--brand); border-color: var(--brand); }
+  .th .cap { position: absolute; left: 0; right: 0; bottom: 0; padding: 14px 10px 6px; font-size: 14px; font-weight: 700; background: linear-gradient(transparent, rgba(0,0,0,.78)); }
+  .dl { display: flex; align-items: center; gap: 10px; margin-top: 12px; }
+  .dl .cnt { font-size: 15px; color: var(--ink2); }
+  .dl .cnt b { color: var(--brand); font-size: 18px; }
+  .btn { display: inline-flex; align-items: center; gap: 8px; border-radius: 11px; padding: 10px 16px; font-size: 16px; font-weight: 700; border: 1px solid var(--line); color: var(--ink2); white-space: nowrap; }
+  .btn.pri { background: var(--brand); border-color: var(--brand); color: #062217; margin-left: auto; }
+  .btn svg { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+
+  /* 하단 */
+  .bottom { display: grid; grid-template-columns: 760px 1fr 430px; gap: 14px; min-height: 0; }
+  .holes { display: grid; grid-template-columns: 70px repeat(9, 1fr); gap: 6px; align-items: center; }
+  .holes .h { text-align: center; font-size: 14px; color: var(--mute); font-weight: 700; }
+  .holes .rl { font-size: 15px; color: var(--ink2); font-weight: 700; }
+  .holes .c { height: 74px; border-radius: 10px; display: flex; flex-direction: column; align-items: center; justify-content: center; background: var(--c); }
+  .holes .c small { font-size: 12.5px; font-weight: 700; opacity: .85; }
+  .holes .c b { font-size: 22px; font-weight: 800; line-height: 1.15; }
+  .holes .c.aw { background: var(--panel2); border: 2px solid var(--c); }
+  .holes .c.aw b { color: var(--c); font-size: 18px; white-space: nowrap; }
+  .hl { display: flex; gap: 14px; margin-top: 12px; font-size: 13.5px; color: var(--ink2); }
+  .hl span::before { content: ''; display: inline-block; width: 10px; height: 10px; border-radius: 3px; background: var(--c); margin-right: 5px; }
+  .idx { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  .idx div { background: var(--panel2); border-radius: 12px; padding: 12px 14px; }
+  .idx small { font-size: 13.5px; color: var(--mute); display: block; }
+  .idx b { font-size: 30px; font-weight: 800; letter-spacing: -0.02em; }
+  .idx em { font-style: normal; display: block; font-size: 13px; color: var(--ink2); margin-top: 2px; }
+  .risk { margin-top: 12px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .risk div { background: var(--panel2); border-radius: 12px; padding: 11px 14px; }
+  .risk small { font-size: 13.5px; color: var(--mute); }
+  .risk .rb { display: block; height: 10px; border-radius: 5px; background: #1F3A2E; margin-top: 8px; overflow: hidden; }
+  .risk .rb i { display: block; height: 100%; background: linear-gradient(90deg, #F2B01E, #F07A1A); border-radius: 5px; }
+  .risk b { font-size: 22px; font-weight: 800; float: right; }
+  .dist .stack { display: flex; height: 34px; border-radius: 9px; overflow: hidden; margin: 6px 0 14px; }
+  .dist .stack div { display: grid; place-items: center; font-size: 15px; font-weight: 800; color: #fff; }
+  .dist .rows { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .dist .rows div { background: var(--panel2); border-radius: 10px; padding: 9px 12px; }
+  .dist .rows small { font-size: 13px; color: var(--mute); display: block; }
+  .dist .rows b { font-size: 24px; font-weight: 800; }
+  .dist .rows b span { font-size: 14px; color: var(--mute); font-weight: 600; }
+
+  .foot { display: flex; align-items: center; gap: 26px; font-size: 13.5px; color: var(--mute); }
+  .foot .tick { color: var(--ink2); }
+  .foot .tick b { color: var(--watch); margin-right: 6px; }
+</style>
+</head>
+<body>
+<div class="board">
+  <div class="hd">
+    <div class="mark"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><path d="M4 18c3-8 9-12 16-13"/><path d="M4 12c2-3 5-5 9-6"/></svg></div>
+    <div class="ttl"><b>OO CC 코스관리 스마트 빅보드</b><span>ECM Course Intelligence · 18홀 (사과 코스 · 나무 코스) · 웹 대형 화면</span></div>
+    <span class="live"><i></i>실시간</span>
+    <div class="sp"></div>
+    <div class="basis"><small>분석 기준</small><b>2026-10-02 드론 촬영 · 코스 전체</b></div>
+    <div class="clock"><b>08:30</b><span>2026.10.02 (금)</span></div>
+  </div>
+
+  <div class="kpis">
+    <div class="pn kpi" style="--c:var(--ok)"><div class="k">종합 잔디 상태 (TSI)</div><div class="v" style="color:#6EE3AA">70.1<small>양호</small></div><div class="n">잔디 상태 종합 점수</div><i class="bar"></i></div>
+    <div class="pn kpi" style="--c:var(--best)"><div class="k">식생지수 (NDVI)</div><div class="v">0.77<small>코스 평균 0.74</small></div><div class="n">측정 18/18홀 · 커버리지 100%</div><i class="bar"></i></div>
+    <div class="pn kpi alert" style="--c:var(--danger)"><div class="k">활성 경보</div><div class="v" style="color:#FF8A90">8<small>건</small></div><div class="n">달러스팟 경고 · 수분 스트레스</div><i class="bar"></i></div>
+    <div class="pn kpi caution" style="--c:var(--watch)"><div class="k">문제 구역</div><div class="v" style="color:#FFCB5C">126<small>칸</small></div><div class="n">코스 전체 조건 3건 해당</div><i class="bar"></i></div>
+    <div class="pn kpi caution" style="--c:var(--warn)"><div class="k">병충해 위험 (DSI)</div><div class="v">58.5<small>/ 100</small></div><div class="n">RRI 55 · 예방 방제 권장</div><i class="bar"></i></div>
+    <div class="pn kpi" style="--c:var(--sky)"><div class="k">드론 촬영</div><div class="v">13<small>회 · 8/24~10/2</small></div><div class="n">최근 10-02 · NAS / Mavic3T</div><i class="bar"></i></div>
+  </div>
+
+  <div class="main">
+    <div class="pn map">
+      <svg id="course" viewBox="-60 -10 1120 640" preserveAspectRatio="xMidYMid slice"></svg>
+      <div class="ov"><h3>코스 지도 · 18홀</h3><span class="tag t-s">홀 배치 시안 예시</span></div>
+      <div class="layers"><span class="on">식생도</span><span>질소</span><span>온도</span><span>드론 영상</span><span>AI 분석</span></div>
+      <div class="legend"><span style="--c:var(--best)">최상</span><span style="--c:var(--ok)">양호</span><span style="--c:var(--watch)">경보 1~2건</span><span style="--c:var(--warn)">경보 3건↑</span><span style="--c:#F0525A">경보 건수</span><span style="color:#A9C2B6">왼쪽 사과 1~9 · 오른쪽 나무 10~18</span></div>
+    </div>
+
+    <div class="pn">
+      <div class="ph"><h3>활성 경보 · 조치</h3><span class="sub">ECM 진단</span><span class="r tag t-d">8건</span></div>
+      <div class="alerts">
+        <div class="al" style="--c:var(--danger)"><i></i><div><b>달러스팟 경고</b><small>병충해 · 예방 살균제 살포</small></div><span class="go">작업지시</span></div>
+        <div class="al" style="--c:var(--warn)"><i></i><div><b>수분 스트레스</b><small>관수 현장 확인 · 이력 대조</small></div><span class="go">관수 배정</span></div>
+        <div class="al" style="--c:var(--warn)"><i></i><div><b>수분 스트레스</b><small>관수 현장 확인 · 이력 대조</small></div><span class="go">관수 배정</span></div>
+        <div class="al" style="--c:var(--warn)"><i></i><div><b>수분 스트레스</b><small>관수 현장 확인 · 이력 대조</small></div><span class="go">관수 배정</span></div>
+      </div>
+      <div class="more">외 4건 · 경보 홀 1·4·8·11·14·16·18번</div>
+      <div class="ai"><small>AI 종합 분석 · 10-02</small><p>잔디 상태는 양호하나 수분 스트레스 구역이 늘고 있습니다. 다음 관수 우선 배정과 달러스팟 예방 방제를 권장합니다.</p></div>
+    </div>
+
+    <div class="pn">
+      <div class="ph"><h3>드론 데이터</h3><span class="sub">데이터관리 › 드론데이터</span><span class="r tag t-o">13회 촬영</span></div>
+      <div class="tl" id="tl"></div>
+      <div class="thumbs" id="thumbs"></div>
+      <div class="dl">
+        <span class="cnt"><b>2</b>장 선택</span>
+        <span class="btn"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 12l3 3 5-6"/></svg>전체 선택</span>
+        <span class="btn pri"><svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 20h16"/></svg>로컬로 받기</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="bottom">
+    <div class="pn">
+      <div class="ph"><h3>홀별 상태</h3><span class="sub">식생지수(NDVI) · 경보 홀은 건수 표시</span></div>
+      <div class="holes" id="holes"></div>
+      <div class="hl"><span style="--c:var(--best)">최상 0.70↑</span><span style="--c:var(--ok)">양호</span><span style="--c:var(--watch)">경보 1~2건</span><span style="--c:var(--warn)">경보 3건↑</span></div>
+    </div>
+    <div class="pn">
+      <div class="ph"><h3>정밀 지수</h3><span class="sub">드론 다중분광·열화상 분석</span></div>
+      <div class="idx">
+        <div><small>양분 (GNDVI)</small><b>0.28</b><em>질소 상태 지표</em></div>
+        <div><small>수분 (CWSI)</small><b style="color:#FFCB5C">0.53</b><em>작물 수분 스트레스</em></div>
+        <div><small>증산 (CTD)</small><b>-14.2°</b><em>잎-대기 온도차</em></div>
+        <div><small>VPD</small><b>0.14</b><em>포차 (kPa)</em></div>
+      </div>
+      <div class="risk">
+        <div><small>병해 위험 DSI</small><b>58.5</b><span class="rb"><i style="width:58.5%"></i></span></div>
+        <div><small>위험 지수 RRI</small><b>55</b><span class="rb"><i style="width:55%"></i></span></div>
+      </div>
+    </div>
+    <div class="pn dist">
+      <div class="ph"><h3>식생지수 등급 분포</h3><span class="sub">18홀</span></div>
+      <div class="stack">
+        <div style="flex:10;background:var(--best)">10</div><div style="flex:3;background:var(--ok)">3</div><div style="flex:5;background:var(--watch);color:#3A2A00">5</div>
+      </div>
+      <div class="rows">
+        <div><small>최상</small><b>10<span> 홀</span></b></div>
+        <div><small>양호</small><b>3<span> 홀</span></b></div>
+        <div><small>주의</small><b style="color:#FFCB5C">5<span> 홀</span></b></div>
+        <div><small>경고</small><b>0<span> 홀</span></b></div>
+        <div><small>위험</small><b>0<span> 홀</span></b></div>
+        <div><small>미측정</small><b>0<span> 홀</span></b></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="foot">
+    <span class="tick"><b>공지</b>데이터관리 › 드론데이터에 ‘로컬로 받기’ 추가 — 필요한 이미지를 선택해 PC로 내려받을 수 있습니다.</span>
+    <span class="sp"></span>
+    <span>출처: ECM 코스 현황 화면(2026-10-02 분석) · 홀 배치도·드론 썸네일은 시안용 예시</span>
+  </div>
+</div>
+
+<script>
+  const C = { best: '#1F9D5F', ok: '#3DBB7A', watch: '#F2B01E', warn: '#F07A1A' };
+  // ECM 코스 현황 화면 실측: 경보 홀은 화면에 건수만 표시됨
+  const holes = [
+    {a:1},{v:.69},{v:.76},{a:3},{v:.72},{v:.68},{v:.72},{a:5},{v:.72},
+    {v:.83},{a:2},{v:.82},{v:.83},{a:4},{v:.78},{a:1},{v:.71},{a:1},
+  ];
+  const col = h => h.a ? (h.a >= 3 ? C.warn : C.watch) : (h.v >= .7 ? C.best : C.ok);
+
+  let g = '<div></div>' + [1,2,3,4,5,6,7,8,9].map(i => `<div class="h">${i}</div>`).join('');
+  ['사과', '나무'].forEach((n, r) => {
+    g += `<div class="rl">${n}</div>`;
+    for (let i = 0; i < 9; i++) {
+      const k = r * 9 + i, h = holes[k];
+      g += h.a ? `<div class="c aw" style="--c:${col(h)}"><small>${k + 1}번</small><b>경보 ${h.a}</b></div>`
+               : `<div class="c" style="--c:${col(h)}"><small>${k + 1}번</small><b>${h.v.toFixed(2)}</b></div>`;
+    }
+  });
+  document.getElementById('holes').innerHTML = g;
+
+  // 코스 지도 (시안용 홀 배치)
+  const base = [
+    [[60,560],[90,470],[110,400]], [[150,390],[190,340],[230,300]], [[260,260],[300,200],[350,170]],
+    [[390,190],[430,240],[440,300]], [[410,360],[360,400],[300,420]], [[250,470],[200,510],[150,520]],
+    [[120,330],[110,260],[130,190]], [[150,140],[210,110],[280,100]], [[330,90],[400,80],[450,110]],
+  ];
+  let s = `<defs>
+    <radialGradient id="bgG" cx="50%" cy="50%" r="75%"><stop offset="0" stop-color="#2C5238"/><stop offset="1" stop-color="#15301F"/></radialGradient>
+    <pattern id="trees" width="26" height="26" patternUnits="userSpaceOnUse"><circle cx="8" cy="8" r="7" fill="#0F2A1A"/><circle cx="20" cy="19" r="6" fill="#143222"/></pattern>
+    <filter id="sh" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="2" stdDeviation="3" flood-opacity=".5"/></filter>
+  </defs>
+  <rect x="-80" y="-30" width="1160" height="700" fill="url(#bgG)"/>
+  <path d="M0 0h1000v46c-120 20-240-10-360 10S380 46 260 30 60 66 0 46z" fill="url(#trees)"/>
+  <path d="M0 640h1000v-26c-160-10-320 6-480-2S140 640 0 616z" fill="url(#trees)"/>
+  <path d="M488 60c20 100-14 200 10 300s-16 180 0 260h24c-16-80 18-160 0-260s16-200-10-300z" fill="url(#trees)"/>
+  <ellipse cx="290" cy="330" rx="52" ry="30" fill="#2F6FA8"/><ellipse cx="760" cy="300" rx="46" ry="26" fill="#2F6FA8"/>
+  <rect x="455" y="500" width="90" height="36" rx="8" fill="#CDBF98" opacity=".85"/><text x="500" y="524" text-anchor="middle" font-size="15" font-weight="800" fill="#13201B">클럽하우스</text>`;
+  holes.forEach((h, k) => {
+    const off = k < 9 ? 0 : 520, [t, m, gg] = base[k % 9].map(([x, y]) => [x + off, 40 + y * 0.85]);
+    const d = `M${t[0]} ${t[1]} Q${m[0]} ${m[1]} ${gg[0]} ${gg[1]}`, c = col(h);
+    s += `<path d="${d}" fill="none" stroke="#3E6A4A" stroke-width="40" stroke-linecap="round" opacity=".6"/>`;
+    s += `<path d="${d}" fill="none" stroke="${c}" stroke-width="24" stroke-linecap="round" opacity=".92"/>`;
+    s += `<circle cx="${gg[0]}" cy="${gg[1]}" r="15" fill="${c}" stroke="#fff" stroke-width="2.5" filter="url(#sh)"/>`;
+    s += `<line x1="${gg[0]}" y1="${gg[1]}" x2="${gg[0]}" y2="${gg[1] - 22}" stroke="#fff" stroke-width="2"/><path d="M${gg[0]} ${gg[1] - 22}l9 3-9 3z" fill="#F0525A"/>`;
+    s += `<circle cx="${t[0] - 16}" cy="${t[1] + 14}" r="13" fill="#EAF4EE" filter="url(#sh)"/><text x="${t[0] - 16}" y="${t[1] + 19}" text-anchor="middle" font-size="13" font-weight="800" fill="#07140F">${k + 1}</text>`;
+    if (h.a) {
+      s += `<circle cx="${gg[0]}" cy="${gg[1]}" r="26" fill="none" stroke="${c}" stroke-width="2.5" stroke-dasharray="4 4"/>`;
+      const bx = gg[0] + (k === 10 ? -24 : 20);
+      s += `<g filter="url(#sh)"><circle cx="${bx}" cy="${gg[1] - 18}" r="12" fill="#F0525A"/><text x="${bx}" y="${gg[1] - 13.5}" text-anchor="middle" font-size="13" font-weight="800" fill="#fff">${h.a}</text></g>`;
+    }
+  });
+  document.getElementById('course').innerHTML = s;
+
+  // 드론 촬영 이력 (실측 날짜)
+  const flights = ['08-24','08-31','09-01','09-04','09-07','09-11','09-14','09-15','09-18','09-21','09-28','09-29','10-02'];
+  document.getElementById('tl').innerHTML = flights.map((d, i) => {
+    const last = i === flights.length - 1, nas = i >= 10;
+    return `<div class="${last ? 'last' : ''}" style="--c:${nas ? '#4C9BF0' : '#3DBB7A'}">${last ? '<em>최근</em>' : ''}<i></i><span>${i % 3 === 0 || last ? d : ''}</span></div>`;
+  }).join('');
+
+  // 드론 썸네일 (시안용 일러스트)
+  const pal = { '식생도': ['#A3271F','#E8A23A','#9CCB4F','#1E7A3A'], '온도': ['#2B1B6B','#B4247A','#F07A1A','#FFE066'], '드론 영상': ['#3F6B3A','#5E9150','#7DB36A','#D9CCA6'], '질소': ['#1B3A6B','#2F7FD8','#7FD0C8','#E8F0A0'] };
+  const shots = [['식생도', true], ['온도', true], ['드론 영상', false], ['질소', false]];
+  document.getElementById('thumbs').innerHTML = shots.map(([ty, sel], k) => {
+    const p = pal[ty];
+    let g = `<rect width="200" height="120" fill="${p[0]}"/>`;
+    g += `<path d="M-10 ${92 - k * 6} Q 80 ${30 + k * 8} 210 ${52 + k * 4}" stroke="${p[2]}" stroke-width="44" fill="none"/>`;
+    g += `<path d="M-10 ${92 - k * 6} Q 80 ${30 + k * 8} 210 ${52 + k * 4}" stroke="${p[3]}" stroke-width="14" fill="none" opacity=".8"/>`;
+    g += `<circle cx="${150 - k * 8}" cy="${48 + k * 5}" r="16" fill="${p[1]}"/>`;
+    for (let j = 0; j < 7; j++) g += `<circle cx="${(j * 41 + k * 23) % 200}" cy="${j % 2 ? 112 : 8}" r="12" fill="${p[0]}"/>`;
+    return `<div class="th ${sel ? 'sel' : ''}"><svg viewBox="0 0 200 120" preserveAspectRatio="xMidYMid slice">${g}</svg>
+      <span class="cb">${sel ? '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#062217" stroke-width="4" stroke-linecap="round"><path d="M5 12l5 5 9-10"/></svg>' : ''}</span>
+      <span class="cap">${ty} · 10-02</span></div>`;
+  }).join('');
+</script>
+</body>
+</html>
